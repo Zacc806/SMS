@@ -1,0 +1,34 @@
+:root {
+  /* palette — warm editorial */
+  --ink: #1e1a15;
+  --ink-soft: #5c5246;
+  --paper: #f5efe3;
+  --paper-2: #fbf6ea;
+  --line: #d9cfbc;
+  --accent: #e86a2a;
+  --accent-deep: #b54d17;
+  --ok: #3f7d4e;
+  --warn: #a8780a;
+  --err: #a4322a;
+
+  /* type */
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
+  --fs-display: 28px;
+  --fs-h2: 20px;
+  --fs-body: 14px;
+  --fs-table: 13px;
+  --fs-label: 11px;
+  --track-caps: 0.09em;
+
+  /* geometry */
+  --radius: 2px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+}

@@ -1,0 +1,51 @@
+.stage {
+  border-top: 1px solid var(--ink);
+  padding: var(--s5) 0;
+}
+
+.stageHeader {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+  flex-wrap: wrap;
+}
+
+.numerals {
+  display: flex;
+  gap: var(--s6);
+  margin: var(--s4) 0;
+  flex-wrap: wrap;
+}
+
+.numeral {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.numeralBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.actions {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: var(--s4);
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: var(--fs-table);
+}
+
+.errorsBox {
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  margin-top: var(--s3);
+}
