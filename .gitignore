@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Data — PII, never commit resident lists
+data/
+*.xlsx
+!backend/tests/fixtures/*.xlsx
+!frontend/e2e/fixtures/*.xlsx
+
+# OS / editor
+.DS_Store
+Thumbs.db
+._*
