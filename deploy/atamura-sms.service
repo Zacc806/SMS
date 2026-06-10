@@ -1,0 +1,17 @@
+[Unit]
+Description=Atamura SMS API (FastAPI)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+WorkingDirectory=/srv/atamura-sms/api
+EnvironmentFile=/srv/atamura-sms/api/.env
+Environment=TZ=Asia/Almaty
+# Exactly 1 worker: in-process dispatcher must be unique (advisory lock backs this up)
+ExecStart=/srv/atamura-sms/api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8001 --workers 1
+Restart=on-failure
+RestartSec=3
+User=root
+
+[Install]
+WantedBy=multi-user.target

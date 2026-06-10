@@ -12,7 +12,7 @@ from app.domain.states import MessageStatus, Role
 from app.infra.db import try_advisory_lock
 from app.infra.mobizon.client import DryRunGateway
 from app.infra.models import Message, User
-from app.worker.loop import WorkerState, worker_tick
+from app.worker.loop import worker_tick
 from tests.conftest import (
     TEST_DB_URL,
     FakeGateway,

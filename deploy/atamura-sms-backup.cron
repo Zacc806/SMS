@@ -1,0 +1,2 @@
+# /etc/cron.d/atamura-sms-backup — nightly pg_dump, 14-day retention
+17 2 * * * root mkdir -p /root/backups/atamura-sms && pg_dump -U postgres atamura_sms | gzip > /root/backups/atamura-sms/sms_$(date +\%F).sql.gz && find /root/backups/atamura-sms -name '*.sql.gz' -mtime +14 -delete
