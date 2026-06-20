@@ -3,8 +3,11 @@
 # Run from repo root (Git Bash / WSL): bash scripts/deploy.sh
 set -euo pipefail
 
-HOST="root@93.115.14.193"
-KEY="$HOME/.ssh/atamura_okk"
+# Prod migrated off Hoster.KZ 93.115.14.193 (decommissioned) to the Yandex corp server
+# 94.131.95.157 (contractor-managed, separate SSH key). Require an explicit target so a
+# stray run can't redeploy the dead box: SMS_DEPLOY_HOST=user@host bash scripts/deploy.sh
+HOST="${SMS_DEPLOY_HOST:?set SMS_DEPLOY_HOST=user@host (prod is 94.131.95.157, contractor-managed)}"
+KEY="${SMS_DEPLOY_KEY:-$HOME/.ssh/atamura_okk}"
 SSH="ssh -i $KEY -o StrictHostKeyChecking=accept-new"
 DEST=/srv/atamura-sms
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

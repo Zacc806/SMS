@@ -53,10 +53,18 @@ uv run uvicorn app.main:app --port 8000
 - Тихие часы 09:00–20:00 Алматы, ретраи 1/2/4/8/16 мин, авто-стоп при системных
   ошибках провайдера (ключ/баланс) с баннером администратору.
 
-## Деплой (Hoster.KZ 93.115.14.193)
+## Деплой
 
-Одноразовый провижининг: `scripts/server_setup.md`. Далее — `bash scripts/deploy.sh`.
-Хост: `sms.atamuragroup.kz` (A-запись на PS.kz) / interim `sms.93-115-14-193.sslip.io`.
+Прод: `sms.atamuragroup.kz` → корпоративный Yandex-сервер `94.131.95.63` (зона kz1): nginx +
+Postgres 16, systemd `atamura-sms` (uvicorn `127.0.0.1:8001`, User=pavel), TLS — certbot/nginx
+(авто-продление), бэкап — `/etc/cron.d/atamura-sms-backup` (nightly pg_dump, 14 дней).
+Контрагентский `94.131.95.157` и старый Hoster.KZ `93.115.14.193` выведены из эксплуатации.
+
+Деплой (с Windows нет rsync → tar-over-ssh): собрать фронт локально (`cd frontend && npm ci &&
+npm run build`), затем `tar` бэкенда в `/srv/atamura-sms/api` и `dist/` в `/srv/atamura-sms/web`,
+`uv sync --frozen`, `uv run alembic upgrade head`, `sudo systemctl restart atamura-sms`. nginx-vhost
+— `deploy/atamura-sms.nginx`. (Старый caddy-флоу `scripts/deploy.sh`/`deploy/Caddyfile.sms` — для
+выведенных серверов, не для .63.)
 
 Чеклист боевого запуска (вне кода): аккаунт Mobizon + баланс, alpha-name на модерацию,
 IP сервера в allowlist ключа, юрист утверждает текст этапа 3, после первой живой

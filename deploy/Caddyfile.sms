@@ -1,8 +1,7 @@
 # Append to /etc/caddy/Caddyfile, then: caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
-# Before reload make sure the DNS A-record exists: sms.atamuragroup.kz -> 93.115.14.193 (PS.kz)
-# Interim hostname (works without DNS changes): sms.93-115-14-193.sslip.io
+# DNS A-record sms.atamuragroup.kz must point at THIS host before reload (currently 94.131.95.157, PS.kz zone).
 
-sms.atamuragroup.kz, sms.93-115-14-193.sslip.io {
+sms.atamuragroup.kz {
     encode gzip
 
     handle /api/* {
