@@ -216,3 +216,30 @@ export interface TestSendResult {
   provider_message_id: string;
   dry_run: boolean;
 }
+
+export interface OverviewCampaign {
+  id: number;
+  name: string;
+  status: CampaignStatus;
+  total: number;
+  delivered: number;
+  undelivered: number;
+  failed: number;
+  pending: number;
+  cancelled: number;
+  delivered_pct: number;
+}
+
+export interface Overview {
+  campaigns: OverviewCampaign[];
+  dry_run: boolean;
+  sending_halted: { reason: string; at: string } | null;
+  sender_name: string;
+  send_rate_per_minute: number;
+  quiet_start: string;
+  quiet_end: string;
+  balance: string | null;
+  balance_currency: string | null;
+  worker_ok: boolean;
+  worker_heartbeat_age_seconds: number | null;
+}

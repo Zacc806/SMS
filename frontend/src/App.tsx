@@ -5,6 +5,7 @@ import { AppLayout } from "./components/AppLayout";
 import { ToastProvider } from "./components/ui";
 import { CampaignDetailPage } from "./pages/campaigns/CampaignDetailPage";
 import { CampaignsListPage } from "./pages/campaigns/CampaignsListPage";
+import { DashboardPage } from "./pages/dashboard/DashboardPage";
 import { JournalPage } from "./pages/journal/JournalPage";
 import { LoginPage } from "./pages/login/LoginPage";
 import { PhoneHistoryPage } from "./pages/phone/PhoneHistoryPage";
@@ -26,7 +27,7 @@ export function App() {
                 </RequireAuth>
               }
             >
-              <Route path="/" element={<Navigate to="/campaigns" replace />} />
+              <Route path="/" element={<DashboardPage />} />
               <Route path="/campaigns" element={<CampaignsListPage />} />
               <Route path="/campaigns/:id" element={<CampaignDetailPage />} />
               <Route path="/templates" element={<TemplatesPage />} />

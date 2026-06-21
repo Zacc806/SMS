@@ -13,6 +13,7 @@ from app.api.routes import (
     auth,
     campaigns,
     messages,
+    overview,
     reports,
     settings_routes,
     stoplist,
@@ -98,6 +99,7 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
     app.include_router(campaigns.router, prefix=api)
     app.include_router(messages.router, prefix=api)
     app.include_router(reports.router, prefix=api)
+    app.include_router(overview.router, prefix=api)
     app.include_router(stoplist.router, prefix=api)
     app.include_router(audit.router, prefix=api)
     app.include_router(system.router, prefix="/api")

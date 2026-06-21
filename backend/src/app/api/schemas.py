@@ -270,3 +270,30 @@ class HealthOut(BaseModel):
 
 class OkOut(BaseModel):
     ok: bool = True
+
+
+class OverviewCampaign(BaseModel):
+    id: int
+    name: str
+    status: CampaignStatus
+    total: int
+    delivered: int
+    undelivered: int
+    failed: int
+    pending: int
+    cancelled: int
+    delivered_pct: float
+
+
+class OverviewOut(BaseModel):
+    campaigns: list[OverviewCampaign]
+    dry_run: bool
+    sending_halted: dict[str, Any] | None
+    sender_name: str
+    send_rate_per_minute: int
+    quiet_start: str
+    quiet_end: str
+    balance: str | None = None
+    balance_currency: str | None = None
+    worker_ok: bool
+    worker_heartbeat_age_seconds: float | None = None

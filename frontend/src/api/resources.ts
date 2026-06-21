@@ -5,6 +5,7 @@ import type {
   Campaign,
   CampaignListItem,
   Message,
+  Overview,
   Page,
   PhoneHistory,
   Preview,
@@ -90,6 +91,10 @@ export const messagesApi = {
 
 export const reportsApi = {
   summary: (campaignId: number) => api<Report>(`/v1/reports/summary?campaign_id=${campaignId}`),
+};
+
+export const overviewApi = {
+  get: () => api<Overview>("/v1/overview"),
 };
 
 export const stopListApi = {

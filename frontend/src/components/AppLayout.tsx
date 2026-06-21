@@ -14,12 +14,13 @@ export function AppLayout() {
   const navigate = useNavigate();
 
   const links = [
-    { to: "/campaigns", label: "Кампании", show: true },
-    { to: "/templates", label: "Шаблоны", show: true },
-    { to: "/journal", label: "Журнал", show: true },
-    { to: "/reports", label: "Отчёты", show: true },
-    { to: "/phone", label: "Номер", show: true },
-    { to: "/settings", label: "Настройки", show: allowed("manageSettings") },
+    { to: "/", label: "Обзор", show: true, end: true },
+    { to: "/campaigns", label: "Кампании", show: true, end: false },
+    { to: "/templates", label: "Шаблоны", show: true, end: false },
+    { to: "/journal", label: "Журнал", show: true, end: false },
+    { to: "/reports", label: "Отчёты", show: true, end: false },
+    { to: "/phone", label: "Номер", show: true, end: false },
+    { to: "/settings", label: "Настройки", show: allowed("manageSettings"), end: false },
   ];
 
   return (
@@ -33,6 +34,7 @@ export function AppLayout() {
               <NavLink
                 key={link.to}
                 to={link.to}
+                end={link.end}
                 className={({ isActive }) =>
                   `${styles.navLink} ${isActive ? styles.navActive : ""}`
                 }
