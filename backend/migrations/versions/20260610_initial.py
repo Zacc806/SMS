@@ -1,7 +1,7 @@
 """initial
 
 Revision ID: 3ed8c4aaf04c
-Revises: 
+Revises:
 Create Date: 2026-06-10 16:33:56.211156
 
 """
