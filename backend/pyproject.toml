@@ -46,6 +46,9 @@ filterwarnings = ["error::DeprecationWarning:app.*"]
 [tool.coverage.run]
 source = ["src/app"]
 branch = true
+# SQLAlchemy async runs handler I/O via greenlets; without this, awaited route
+# handler bodies are under-reported as missed though tests do exercise them.
+concurrency = ["thread", "greenlet"]
 
 [tool.coverage.report]
 fail_under = 80
