@@ -1,0 +1,47 @@
+# Atamura SMS — full stack in Docker (db + api + web).
+# Host nginx (TLS for sms.atamuragroup.kz) reverse-proxies to web at 127.0.0.1:8088.
+#   cd deploy && sudo docker compose up -d --build
+name: atamura-sms
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: atamura_sms
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
+      POSTGRES_DB: atamura_sms
+    volumes:
+      - sms-db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atamura_sms -d atamura_sms"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: atamura-sms-api:local
+    restart: unless-stopped
+    env_file: ./api.env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    image: atamura-sms-web:local
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8088:80"
+
+volumes:
+  sms-db-data:
