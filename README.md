@@ -53,18 +53,27 @@ uv run uvicorn app.main:app --port 8000
 - Тихие часы 09:00–20:00 Алматы, ретраи 1/2/4/8/16 мин, авто-стоп при системных
   ошибках провайдера (ключ/баланс) с баннером администратору.
 
-## Деплой
+## Деплой (Docker)
 
-Прод: `sms.atamuragroup.kz` → корпоративный Yandex-сервер `94.131.95.63` (зона kz1): nginx +
-Postgres 16, systemd `atamura-sms` (uvicorn `127.0.0.1:8001`, User=pavel), TLS — certbot/nginx
-(авто-продление), бэкап — `/etc/cron.d/atamura-sms-backup` (nightly pg_dump, 14 дней).
-Контрагентский `94.131.95.157` и старый Hoster.KZ `93.115.14.193` выведены из эксплуатации.
+Прод: `sms.atamuragroup.kz` → корпоративный Yandex-сервер `94.131.95.63` (зона kz1), весь стек в
+**Docker** (`deploy/docker-compose.yml`, проект `atamura-sms`):
 
-Деплой (с Windows нет rsync → tar-over-ssh): собрать фронт локально (`cd frontend && npm ci &&
-npm run build`), затем `tar` бэкенда в `/srv/atamura-sms/api` и `dist/` в `/srv/atamura-sms/web`,
-`uv sync --frozen`, `uv run alembic upgrade head`, `sudo systemctl restart atamura-sms`. nginx-vhost
-— `deploy/atamura-sms.nginx`. (Старый caddy-флоу `scripts/deploy.sh`/`deploy/Caddyfile.sms` — для
-выведенных серверов, не для .63.)
+- **db** — `postgres:16-alpine`, том `sms-db-data` (127.0.0.1:5434).
+- **api** — образ из `backend/Dockerfile` (uv, non-root, `alembic upgrade` + uvicorn, 1 worker), healthcheck.
+- **web** — `deploy/web.Dockerfile` (multi-stage: сборка SPA → nginx, отдаёт статику + проксирует `/api`), 127.0.0.1:8088.
+
+Хост-nginx (TLS, certbot/авто-продление) проксирует `sms.atamuragroup.kz` → `127.0.0.1:8088`.
+
+Деплой/обновление:
+```sh
+cd deploy && sudo docker compose up -d --build
+```
+Перед первым стартом — `deploy/.env` (`DB_PASSWORD=...`) и `deploy/api.env` (`DATABASE_URL`,
+`MOBIZON_API_KEY`, `SMS_FORCE_DRY_RUN`, …). Бэкап — `/etc/cron.d/atamura-sms-backup` (nightly
+`docker exec … pg_dump`, 14 дней). Контрагентский `.157` и старый Hoster.KZ `.193` выведены.
+
+Легаси (выведенные серверы, не .63): `scripts/deploy.sh`, `deploy/Caddyfile.sms`,
+`deploy/atamura-sms.{service,nginx}`, `scripts/server_setup.md`.
 
 Чеклист боевого запуска (вне кода): аккаунт Mobizon + баланс, alpha-name на модерацию,
 IP сервера в allowlist ключа, юрист утверждает текст этапа 3, после первой живой
