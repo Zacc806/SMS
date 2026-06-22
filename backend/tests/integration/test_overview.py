@@ -36,5 +36,9 @@ async def test_overview_aggregates_and_system_status(
     assert camp["delivered"] == 2
     assert camp["delivered_pct"] == 100.0
     assert camp["status"] == "active"
+    stage1 = next(s for s in camp["stages"] if s["stage_no"] == 1)
+    assert stage1["delivered"] == 2
+    assert stage1["status"] == "done"
+    assert len(camp["stages"]) >= 1
     # dry-run default => DryRunGateway balance, no network
     assert data["balance"] in ("DRY-RUN", None) or isinstance(data["balance"], str)

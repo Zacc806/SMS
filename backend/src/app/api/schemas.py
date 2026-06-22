@@ -272,6 +272,16 @@ class OkOut(BaseModel):
     ok: bool = True
 
 
+class OverviewStage(BaseModel):
+    stage_no: int
+    status: StageStatus
+    total: int
+    delivered: int
+    undelivered: int
+    failed: int
+    pending: int
+
+
 class OverviewCampaign(BaseModel):
     id: int
     name: str
@@ -283,6 +293,7 @@ class OverviewCampaign(BaseModel):
     pending: int
     cancelled: int
     delivered_pct: float
+    stages: list[OverviewStage] = []
 
 
 class OverviewOut(BaseModel):

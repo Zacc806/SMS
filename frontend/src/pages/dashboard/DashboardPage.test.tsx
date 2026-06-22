@@ -4,7 +4,11 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Overview } from "../../api/types";
 
-vi.mock("../../api/resources", () => ({ overviewApi: { get: vi.fn() } }));
+vi.mock("../../api/resources", () => ({
+  overviewApi: { get: vi.fn() },
+  settingsApi: { resumeSending: vi.fn() },
+}));
+vi.mock("../../auth/AuthContext", () => ({ useAuth: () => ({ allowed: () => true }) }));
 
 import { overviewApi } from "../../api/resources";
 import { ToastProvider } from "../../components/ui";
@@ -24,6 +28,10 @@ function sample(overrides: Partial<Overview> = {}): Overview {
         pending: 16,
         cancelled: 0,
         delivered_pct: 61.6,
+        stages: [
+          { stage_no: 1, status: "done", total: 263, delivered: 162, undelivered: 6, failed: 79, pending: 16 },
+          { stage_no: 2, status: "pending", total: 0, delivered: 0, undelivered: 0, failed: 0, pending: 0 },
+        ],
       },
     ],
     dry_run: false,
@@ -61,6 +69,7 @@ describe("DashboardPage", () => {
     expect(screen.getByText("ЖК Атмосфера")).toBeDefined();
     expect(screen.getByText("61.6%")).toBeDefined();
     expect(screen.getByText(/30095\.0000 KZT/)).toBeDefined();
+    expect(screen.getByText("этап 1")).toBeDefined();
   });
 
   it("shows test-mode chip and a sending-halted banner", async () => {

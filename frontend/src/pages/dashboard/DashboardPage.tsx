@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError } from "../../api/client";
-import { overviewApi } from "../../api/resources";
-import type { Overview } from "../../api/types";
-import { Badge, EmptyState, StatBar, useToast } from "../../components/ui";
+import { overviewApi, settingsApi } from "../../api/resources";
+import type { Overview, OverviewCampaign } from "../../api/types";
+import { useAuth } from "../../auth/AuthContext";
+import { Badge, Button, EmptyState, useToast } from "../../components/ui";
 
 const REFRESH_MS = 30_000;
 
 export function DashboardPage() {
   const [data, setData] = useState<Overview | null>(null);
+  const { allowed } = useAuth();
   const toast = useToast();
 
   const load = useCallback(() => {
@@ -25,6 +27,16 @@ export function DashboardPage() {
     const timer = window.setInterval(load, REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [load]);
+
+  const resume = async () => {
+    try {
+      await settingsApi.resumeSending();
+      toast.show("Отправка возобновлена");
+      load();
+    } catch (err) {
+      toast.show(err instanceof ApiError ? err.message : "Не удалось возобновить", "error");
+    }
+  };
 
   if (data === null) {
     return (
@@ -72,7 +84,7 @@ export function DashboardPage() {
           label="баланс Mobizon"
           value={data.balance ? `${data.balance} ${data.balance_currency ?? ""}`.trim() : "—"}
         />
-        <Meta label="подпись" value={data.sender_name || "общая"} />
+        <Meta label="подпись" value={data.sender_name || "общая (без Beeline)"} color={data.sender_name ? undefined : "var(--warn)"} />
         <Meta label="скорость" value={`${data.send_rate_per_minute}/мин`} />
         <Meta label="окно отправки" value={`${data.quiet_start}–${data.quiet_end}`} />
       </div>
@@ -84,9 +96,20 @@ export function DashboardPage() {
             color: "var(--err)",
             padding: "var(--s3) var(--s4)",
             marginBottom: "var(--s5)",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "var(--s4)",
           }}
         >
-          <strong>Отправка остановлена.</strong> {data.sending_halted.reason}
+          <span>
+            <strong>Отправка остановлена.</strong> {data.sending_halted.reason}
+          </span>
+          {allowed("manageSettings") && (
+            <Button variant="danger" onClick={() => void resume()}>
+              Возобновить
+            </Button>
+          )}
         </div>
       )}
 
@@ -103,41 +126,100 @@ export function DashboardPage() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))",
             gap: "var(--s4)",
           }}
         >
           {data.campaigns.map((c) => (
-            <Link
-              key={c.id}
-              to={`/campaigns/${c.id}`}
-              style={{
-                display: "block",
-                textDecoration: "none",
-                color: "inherit",
-                border: "1px solid var(--line)",
-                background: "var(--paper-2)",
-                padding: "var(--s4)",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "var(--s3)" }}>
-                <strong style={{ fontFamily: "var(--font-display)" }}>{c.name}</strong>
-                <Badge status={c.status} />
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "var(--s3)", margin: "var(--s4) 0 var(--s3)" }}>
-                <div style={{ flex: 1 }}>
-                  <StatBar percent={c.delivered_pct} />
-                </div>
-                <span className="num numeral">{c.delivered_pct}%</span>
-              </div>
-              <div className="label">
-                доставлено {c.delivered} · в работе {c.pending} · ошибки {c.failed} · всего {c.total}
-              </div>
-            </Link>
+            <CampaignCard key={c.id} c={c} />
           ))}
         </div>
       )}
     </>
+  );
+}
+
+function CampaignCard({ c }: { c: OverviewCampaign }) {
+  const segs = [
+    { value: c.delivered, color: "var(--ok)", label: "доставлено" },
+    { value: c.pending, color: "var(--warn)", label: "в работе" },
+    { value: c.undelivered, color: "var(--ink-soft)", label: "не дошло" },
+    { value: c.failed, color: "var(--err)", label: "ошибки" },
+  ];
+  return (
+    <Link
+      to={`/campaigns/${c.id}`}
+      style={{
+        display: "block",
+        textDecoration: "none",
+        color: "inherit",
+        border: "1px solid var(--line)",
+        background: "var(--paper-2)",
+        padding: "var(--s4)",
+      }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "var(--s3)" }}>
+        <strong style={{ fontFamily: "var(--font-display)" }}>{c.name}</strong>
+        <Badge status={c.status} />
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--s3)", margin: "var(--s4) 0 var(--s2)" }}>
+        <div style={{ flex: 1 }}>
+          <StackedBar segs={segs} />
+        </div>
+        <span className="num numeral">{c.delivered_pct}%</span>
+      </div>
+
+      <div style={{ display: "flex", gap: "var(--s4)", flexWrap: "wrap", marginBottom: "var(--s3)" }}>
+        {segs
+          .filter((s) => s.value > 0)
+          .map((s) => (
+            <span key={s.label} className="label" style={{ display: "inline-flex", alignItems: "center", gap: "var(--s1)" }}>
+              <span style={{ width: 8, height: 8, background: s.color, display: "inline-block" }} />
+              {s.value} {s.label}
+            </span>
+          ))}
+        {c.total === 0 && <span className="label">нет сообщений</span>}
+      </div>
+
+      {c.stages.length > 0 && (
+        <div style={{ borderTop: "1px dotted var(--line)", paddingTop: "var(--s2)", display: "grid", gap: "var(--s1)" }}>
+          {c.stages.map((s) => (
+            <div key={s.stage_no} style={{ display: "flex", alignItems: "baseline", gap: "var(--s2)" }}>
+              <span className="label" style={{ minWidth: 52 }}>этап {s.stage_no}</span>
+              <Badge status={s.status} />
+              {s.total > 0 && (
+                <span className="num" style={{ color: "var(--ink-soft)", fontSize: 12 }}>
+                  {s.delivered}✓ · {s.failed}✗ · {s.pending}…
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </Link>
+  );
+}
+
+function StackedBar({ segs }: { segs: { value: number; color: string }[] }) {
+  const total = segs.reduce((a, s) => a + s.value, 0) || 1;
+  return (
+    <div
+      style={{
+        display: "flex",
+        height: 10,
+        width: "100%",
+        overflow: "hidden",
+        border: "1px solid var(--line)",
+        background: "var(--paper)",
+      }}
+    >
+      {segs
+        .filter((s) => s.value > 0)
+        .map((s, i) => (
+          <div key={i} style={{ width: `${(s.value / total) * 100}%`, background: s.color }} />
+        ))}
+    </div>
   );
 }
 

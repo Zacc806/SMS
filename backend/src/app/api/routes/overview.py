@@ -1,10 +1,12 @@
+from typing import Any
+
 from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
 from app.api.deps import Db, Viewer
-from app.api.schemas import OverviewCampaign, OverviewOut
+from app.api.schemas import OverviewCampaign, OverviewOut, OverviewStage
 from app.domain.settings_service import get_settings
-from app.domain.states import CampaignStatus, MessageStatus
+from app.domain.states import CampaignStatus, MessageStatus, StageStatus
 from app.infra.mobizon.client import SendError
 from app.infra.models import Campaign, Message, Stage
 
@@ -20,37 +22,79 @@ _FAILED = {MessageStatus.failed.value, MessageStatus.status_unknown.value}
 _UNDELIVERED = {MessageStatus.undelivered.value, MessageStatus.expired.value}
 
 
+def _bucket(counts: dict[str, int]) -> tuple[int, int, int, int, int, int]:
+    delivered = counts.get(MessageStatus.delivered.value, 0)
+    undelivered = sum(counts.get(s, 0) for s in _UNDELIVERED)
+    failed = sum(counts.get(s, 0) for s in _FAILED)
+    pending = sum(counts.get(s, 0) for s in _PENDING)
+    cancelled = counts.get(MessageStatus.cancelled.value, 0)
+    total = sum(counts.values())
+    return delivered, undelivered, failed, pending, cancelled, total
+
+
 @router.get("/overview")
 async def overview(request: Request, db: Db, _user: Viewer) -> OverviewOut:
     rows = (
         await db.execute(
-            select(Campaign.id, Campaign.name, Campaign.status, Message.status, func.count())
+            select(
+                Campaign.id,
+                Campaign.name,
+                Campaign.status,
+                Stage.stage_no,
+                Stage.status,
+                Message.status,
+                func.count(),
+            )
             .select_from(Campaign)
             .outerjoin(Stage, Stage.campaign_id == Campaign.id)
             .outerjoin(Message, Message.stage_id == Stage.id)
-            .group_by(Campaign.id, Campaign.name, Campaign.status, Message.status)
-            .order_by(Campaign.id)
+            .group_by(
+                Campaign.id,
+                Campaign.name,
+                Campaign.status,
+                Stage.stage_no,
+                Stage.status,
+                Message.status,
+            )
+            .order_by(Campaign.id, Stage.stage_no)
         )
     ).all()
 
-    counts: dict[int, dict[str, int]] = {}
     meta: dict[int, tuple[str, str]] = {}
-    for cid, name, cstatus, mstatus, count in rows:
+    stages: dict[int, dict[int, dict[str, Any]]] = {}
+    for cid, name, cstatus, stage_no, stage_status, mstatus, count in rows:
         meta[cid] = (name, cstatus)
-        bucket = counts.setdefault(cid, {})
+        if stage_no is None:
+            continue
+        stage = stages.setdefault(cid, {}).setdefault(
+            stage_no, {"status": stage_status, "counts": {}}
+        )
         if mstatus is not None:
-            bucket[mstatus] = bucket.get(mstatus, 0) + int(count)
+            stage["counts"][mstatus] = stage["counts"].get(mstatus, 0) + int(count)
 
     campaigns: list[OverviewCampaign] = []
     for cid in sorted(meta):
-        bucket = counts.get(cid, {})
         name, cstatus = meta[cid]
-        delivered = bucket.get(MessageStatus.delivered.value, 0)
-        undelivered = sum(bucket.get(s, 0) for s in _UNDELIVERED)
-        failed = sum(bucket.get(s, 0) for s in _FAILED)
-        pending = sum(bucket.get(s, 0) for s in _PENDING)
-        cancelled = bucket.get(MessageStatus.cancelled.value, 0)
-        total = sum(bucket.values())
+        stage_rows: list[OverviewStage] = []
+        c_counts: dict[str, int] = {}
+        for stage_no in sorted(stages.get(cid, {})):
+            sc = stages[cid][stage_no]
+            counts: dict[str, int] = sc["counts"]
+            for k, v in counts.items():
+                c_counts[k] = c_counts.get(k, 0) + v
+            d, u, f, p, _c, t = _bucket(counts)
+            stage_rows.append(
+                OverviewStage(
+                    stage_no=stage_no,
+                    status=StageStatus(sc["status"]),
+                    total=t,
+                    delivered=d,
+                    undelivered=u,
+                    failed=f,
+                    pending=p,
+                )
+            )
+        d, u, f, p, cancelled, total = _bucket(c_counts)
         attempted = total - cancelled
         campaigns.append(
             OverviewCampaign(
@@ -58,12 +102,13 @@ async def overview(request: Request, db: Db, _user: Viewer) -> OverviewOut:
                 name=name,
                 status=CampaignStatus(cstatus),
                 total=total,
-                delivered=delivered,
-                undelivered=undelivered,
-                failed=failed,
-                pending=pending,
+                delivered=d,
+                undelivered=u,
+                failed=f,
+                pending=p,
                 cancelled=cancelled,
-                delivered_pct=round(delivered * 100 / attempted, 1) if attempted else 0.0,
+                delivered_pct=round(d * 100 / attempted, 1) if attempted else 0.0,
+                stages=stage_rows,
             )
         )
 

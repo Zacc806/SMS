@@ -217,6 +217,16 @@ export interface TestSendResult {
   dry_run: boolean;
 }
 
+export interface OverviewStage {
+  stage_no: number;
+  status: StageStatus;
+  total: number;
+  delivered: number;
+  undelivered: number;
+  failed: number;
+  pending: number;
+}
+
 export interface OverviewCampaign {
   id: number;
   name: string;
@@ -228,6 +238,7 @@ export interface OverviewCampaign {
   pending: number;
   cancelled: number;
   delivered_pct: number;
+  stages: OverviewStage[];
 }
 
 export interface Overview {
