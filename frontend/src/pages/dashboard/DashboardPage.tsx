@@ -131,7 +131,7 @@ export function DashboardPage() {
           }}
         >
           {data.campaigns.map((c) => (
-            <CampaignCard key={c.id} c={c} />
+            <CampaignCard key={c.id} c={c} senderName={data.sender_name} />
           ))}
         </div>
       )}
@@ -139,12 +139,15 @@ export function DashboardPage() {
   );
 }
 
-function CampaignCard({ c }: { c: OverviewCampaign }) {
+function CampaignCard({ c, senderName }: { c: OverviewCampaign; senderName: string }) {
+  // Without a registered alpha-name the общая подпись can't reach Beeline, so failures here are
+  // Beeline numbers awaiting the signature — not bugs.
+  const beelinePending = !senderName && c.failed > 0;
   const segs = [
     { value: c.delivered, color: "var(--ok)", label: "доставлено" },
     { value: c.pending, color: "var(--warn)", label: "в работе" },
     { value: c.undelivered, color: "var(--ink-soft)", label: "не дошло" },
-    { value: c.failed, color: "var(--err)", label: "ошибки" },
+    { value: c.failed, color: "var(--err)", label: beelinePending ? "Beeline — ждут подписи" : "ошибки" },
   ];
   return (
     <Link
@@ -181,6 +184,12 @@ function CampaignCard({ c }: { c: OverviewCampaign }) {
           ))}
         {c.total === 0 && <span className="label">нет сообщений</span>}
       </div>
+
+      {beelinePending && (
+        <div className="label" style={{ color: "var(--warn)", marginBottom: "var(--s3)" }}>
+          {c.failed} Beeline-номеров ждут регистрации подписи ATAMURA — уйдут автоматически после одобрения
+        </div>
+      )}
 
       {c.stages.length > 0 && (
         <div style={{ borderTop: "1px dotted var(--line)", paddingTop: "var(--s2)", display: "grid", gap: "var(--s1)" }}>
