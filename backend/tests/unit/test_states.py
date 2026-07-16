@@ -27,6 +27,11 @@ def test_stage_launch_paths() -> None:
     assert not can_transition(STAGE_TRANSITIONS, StageStatus.pending, StageStatus.sending)
 
 
+def test_stage_reopens_for_requeue() -> None:
+    assert can_transition(STAGE_TRANSITIONS, StageStatus.done, StageStatus.sending)
+    assert not can_transition(STAGE_TRANSITIONS, StageStatus.skipped, StageStatus.sending)
+
+
 def test_message_retry_and_requeue() -> None:
     assert can_transition(MESSAGE_TRANSITIONS, MessageStatus.sending, MessageStatus.queued)
     assert can_transition(MESSAGE_TRANSITIONS, MessageStatus.failed, MessageStatus.queued)

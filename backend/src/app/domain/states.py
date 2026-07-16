@@ -56,7 +56,9 @@ STAGE_TRANSITIONS: dict[StageStatus, frozenset[StageStatus]] = {
         {StageStatus.list_uploaded, StageStatus.sending, StageStatus.skipped}
     ),
     StageStatus.sending: frozenset({StageStatus.done}),
-    StageStatus.done: frozenset(),
+    # done -> sending: a requeue reopens a closed stage, otherwise the dispatcher
+    # (which only picks from 'sending' stages) would never see the message again.
+    StageStatus.done: frozenset({StageStatus.sending}),
     StageStatus.skipped: frozenset(),
 }
 
@@ -94,6 +96,10 @@ MESSAGE_TERMINAL = frozenset(
 )
 
 REQUEUEABLE = frozenset({MessageStatus.failed, MessageStatus.in_doubt, MessageStatus.status_unknown})
+
+# Terminal campaign states: nothing can move them back to 'active', so a requeue there
+# could never dispatch. Refuse it instead of parking the message in 'queued' forever.
+REQUEUE_BLOCKING_CAMPAIGN = frozenset({CampaignStatus.completed, CampaignStatus.cancelled})
 
 
 def can_transition[T](table: dict[T, frozenset[T]], frm: T, to: T) -> bool:

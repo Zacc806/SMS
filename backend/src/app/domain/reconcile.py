@@ -5,10 +5,16 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.dispatch import Gateways
 from app.domain.errors import Conflict, NotFound
-from app.domain.states import REQUEUEABLE, MessageStatus
+from app.domain.states import (
+    REQUEUE_BLOCKING_CAMPAIGN,
+    REQUEUEABLE,
+    CampaignStatus,
+    MessageStatus,
+    StageStatus,
+)
 from app.infra.clock import Clock
 from app.infra.mobizon.client import SendError
-from app.infra.models import Message
+from app.infra.models import Campaign, Message, Stage
 
 ADOPTION_WINDOW = timedelta(minutes=10)
 
@@ -62,6 +68,18 @@ async def requeue_message(db: AsyncSession, message_id: int, clock: Clock) -> Me
         raise NotFound("Сообщение не найдено")
     if MessageStatus(message.status) not in REQUEUEABLE:
         raise Conflict("Повторная отправка возможна только для failed / in_doubt / status_unknown")
+
+    campaign = (
+        await db.execute(select(Campaign).where(Campaign.id == message.campaign_id))
+    ).scalar_one()
+    if CampaignStatus(campaign.status) in REQUEUE_BLOCKING_CAMPAIGN:
+        raise Conflict("Кампания завершена или отменена — повторная отправка невозможна")
+
+    stage = (await db.execute(select(Stage).where(Stage.id == message.stage_id))).scalar_one()
+    if StageStatus(stage.status) == StageStatus.done:
+        stage.status = StageStatus.sending.value
+        stage.finished_at = None
+
     message.status = MessageStatus.queued.value
     message.next_attempt_at = clock.now()
     message.final_status_at = None
